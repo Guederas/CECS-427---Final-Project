@@ -1,2 +1,304 @@
 /* Defines the layout and visual styling of the simulator interface. */
-/* Person 6 (delete this line later) */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: #111827;
+  background: #f9fafb;
+}
+
+header {
+  padding: 12px 20px;
+  background: #111827;
+  color: #ffffff;
+}
+header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Controls on the left, graph in the middle, stats on the right, charts underneath */
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr 240px;
+  grid-template-areas:
+    'controls graph  stats'
+    'controls charts charts';
+  align-items: start;
+  gap: 16px;
+  padding: 16px;
+}
+#controls {
+  grid-area: controls;
+}
+#graphArea {
+  grid-area: graph;
+}
+#stats {
+  grid-area: stats;
+}
+#charts {
+  grid-area: charts;
+}
+
+/* ---------- Side panels (controls + stats) ---------- */
+#controls,
+#stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#controls section,
+#stats section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+#controls h2,
+#stats h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+}
+
+#controls label {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+#controls label:first-of-type {
+  margin-top: 0;
+}
+
+#controls select,
+#controls input[type='number'] {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}
+
+#controls input[type='range'] {
+  width: 100%;
+}
+
+output {
+  font-variant-numeric: tabular-nums;
+  color: #374151;
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* ---------- Buttons ---------- */
+button {
+  padding: 7px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+button.primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+#generateBtn {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.button-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- Playback bar (above the graph) ---------- */
+#playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+#playback button {
+  min-width: 64px;
+}
+#playback .speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#playback .speed input {
+  width: 120px;
+}
+
+/* ---------- Graph ---------- */
+#graphArea {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+/* Cytoscape draws nothing if its container has no height. */
+#cy {
+  width: 100%;
+  height: clamp(340px, 60vh, 560px); /* shrinks on short screens like 1280x720 projectors */
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Keep these colors in sync with STATE_COLORS in graph.js */
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dot.vulnerable {
+  background: #9ca3af;
+}
+.dot.compromised {
+  background: #dc2626;
+}
+.dot.patched {
+  background: #16a34a;
+}
+.dot.quarantined {
+  background: #7c3aed;
+}
+
+/* ---------- Stats panel ---------- */
+#stats dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+#stats dt {
+  color: #6b7280;
+}
+#stats dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  font-size: 12px;
+}
+.badge.healthy {
+  background: #dcfce7;
+  color: #166534;
+}
+.badge.degraded {
+  background: #fef3c7;
+  color: #92400e;
+}
+.badge.down {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* ---------- Charts ---------- */
+#charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.chart-box {
+  position: relative; /* Chart.js needs this to size the canvas correctly */
+  height: 260px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+/* ---------- Smaller screens ---------- */
+
+/* Laptops / projectors: stats move under the graph so the graph keeps its width */
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 260px 1fr;
+    grid-template-areas:
+      'controls graph'
+      'controls stats'
+      'controls charts';
+  }
+  #stats {
+    flex-direction: row;
+  }
+  #stats section {
+    flex: 1;
+  }
+  #charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Narrow windows / tablets: everything in one column */
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'graph' 'controls' 'stats' 'charts';
+  }
+  #stats {
+    flex-direction: column;
+  }
+}
