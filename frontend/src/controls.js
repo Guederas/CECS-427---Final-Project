@@ -1,2 +1,105 @@
-// Handles uder inputs such as network settings, simulation parameters, and defense selection.
-// Person 6 (delete this line later)
+// Handles user inputs such as network settings, simulation parameters, and defense selection.
+
+const $ = (id) => document.getElementById(id);
+
+// Keep a number inside [min, max]; fall back to `fallback` if the box is empty or invalid.
+function clamp(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || value === '') return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+// Read every input into one object. This is what gets sent to the API.
+export function getParams() {
+  return {
+    networkType: $('networkType').value,
+    nodeCount: Math.round(clamp($('nodeCount').value, 5, 500, 50)),
+    avgDegree: Math.round(clamp($('avgDegree').value, 1, 20, 4)),
+    seed: Math.round(clamp($('seed').value, 0, 2 ** 31, 42)),
+    infectionProb: clamp($('infectionProb').value, 0, 1, 0.25),
+    recoveryProb: clamp($('recoveryProb').value, 0, 1, 0.05),
+    defense: $('defense').value,
+    defenseBudget: clamp($('defenseBudget').value, 0, 50, 10) / 100, // 10% -> 0.1
+  };
+}
+
+// Milliseconds to wait between animation steps (speed slider is steps per second).
+export function getStepDelay() {
+  return 1000 / clamp($('speed').value, 1, 10, 4);
+}
+
+// Connect buttons to the functions in main.js.
+// handlers: { onGenerate, onStart, onPause, onStep, onReset, onSpeedChange }
+export function bindControls(handlers = {}) {
+  const buttons = {
+    generateBtn: handlers.onGenerate,
+    startBtn: handlers.onStart,
+    pauseBtn: handlers.onPause,
+    stepBtn: handlers.onStep,
+    resetBtn: handlers.onReset,
+  };
+  for (const [id, handler] of Object.entries(buttons)) {
+    if (handler) $(id).addEventListener('click', handler);
+  }
+
+  // Show slider values next to their labels as they move.
+  const showValue = (inputId, format) => {
+    const input = $(inputId);
+    const update = () => ($(`${inputId}Value`).textContent = format(input.value));
+    input.addEventListener('input', update);
+    update();
+  };
+  showValue('infectionProb', (v) => Number(v).toFixed(2));
+  showValue('recoveryProb', (v) => Number(v).toFixed(2));
+  showValue('defenseBudget', (v) => `${v}%`);
+  showValue('speed', (v) => `${v} steps/s`);
+
+  if (handlers.onSpeedChange) {
+    $('speed').addEventListener('input', () => handlers.onSpeedChange(getStepDelay()));
+  }
+
+  // Pressing Enter in a number box acts like clicking "Generate network".
+  for (const id of ['nodeCount', 'avgDegree', 'seed']) {
+    $(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && handlers.onGenerate) handlers.onGenerate();
+    });
+  }
+}
+
+// Show which node is Patient Zero (or the "click a node" hint when there is none).
+export function showPatientZero(id) {
+  $('patientZeroLabel').textContent = id == null ? 'click a node' : `node ${id}`;
+}
+
+// Enable/disable buttons to match what the user can do right now.
+//   hasNetwork:     a graph is drawn
+//   hasPatientZero: a node has been picked
+//   running:        the animation is playing
+//   finished:       the last step has been shown
+export function setButtonStates({
+  hasNetwork = false,
+  hasPatientZero = false,
+  running = false,
+  finished = false,
+} = {}) {
+  const ready = hasNetwork && hasPatientZero;
+  $('generateBtn').disabled = running;
+  $('startBtn').disabled = !ready || running || finished;
+  $('pauseBtn').disabled = !running;
+  $('stepBtn').disabled = !ready || running || finished;
+  $('resetBtn').disabled = !ready || running;
+
+  // Settings that change the simulation are locked while it plays.
+  for (const id of [
+    'networkType',
+    'nodeCount',
+    'avgDegree',
+    'seed',
+    'infectionProb',
+    'recoveryProb',
+    'defense',
+    'defenseBudget',
+  ]) {
+    $(id).disabled = running;
+  }
+}
