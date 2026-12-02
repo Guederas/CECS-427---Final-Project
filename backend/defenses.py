@@ -1,6 +1,6 @@
 import random
 
-from backend.propagation import PATCHED
+from backend.propagation import COMPROMISED, PATCHED, QUARANTINED
 
 def random_prepatch(graph, patient_zero, defense_budget, seed=None):
     """Return initial states from randomly patched devices, reserving Patient Zero."""
@@ -21,3 +21,23 @@ def targeted_prepatch(graph, patient_zero, defense_budget):
 
     selected_devices = ranked_devices[:patch_count]
     return {device: PATCHED for device in selected_devices}
+
+def make_quarantine_hook(defense_budget):
+    """Create a step hook that isolates compromised devices within one run's budget."""
+    used = 0
+
+    def quarantine_step(step, graph, states, rng):
+        nonlocal used
+        remaining = int(graph.number_of_nodes() * defense_budget) - used
+        if remaining <= 0:
+            return
+
+        candidates = [device_id for device_id in graph if states[device_id] == COMPROMISED]
+        selected = rng.sample(candidates, min(remaining, len(candidates)))
+
+        for device in selected:
+            states[device] = QUARANTINED
+            graph.remove_edges_from(list(graph.edges(device)))
+            used += 1
+
+    return quarantine_step

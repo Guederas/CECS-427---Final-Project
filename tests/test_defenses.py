@@ -1,7 +1,8 @@
+import random
 import networkx as nx
 
-from backend.defenses import random_prepatch, targeted_prepatch
-from backend.propagation import COMPROMISED, PATCHED, run_simulation
+from backend.defenses import random_prepatch, targeted_prepatch, make_quarantine_hook
+from backend.propagation import COMPROMISED, PATCHED, QUARANTINED, VULNERABLE, run_simulation
 
 def test_random_prepatch_respects_budget_and_reserves_patient_zero():
     graph = nx.path_graph(10)
@@ -54,3 +55,35 @@ def test_targeted_prepatch_selects_highest_degree_eligible_device():
     )
 
     assert initial_states == {1: PATCHED}
+
+def test_quarantine_stops_patient_zero_before_first_spread():
+    graph = nx.path_graph(5)
+    patient_zero = 0
+    hook = make_quarantine_hook(defense_budget=0.20)
+
+    result = run_simulation(
+        graph,
+        patient_zero=patient_zero,
+        infection_prob=1.00,
+        recovery_prob=0.0,
+        max_steps=1,
+        step_hook=hook
+    )
+
+    first_step = result["history"][1]
+    states = {node["id"]: node["state"] for node in first_step["nodes"]}
+
+    assert states[str(patient_zero)] == QUARANTINED
+    assert states["1"] == VULNERABLE
+
+def test_quarantine_removes_only_edges_touching_the_compromised_device():
+    graph = nx.path_graph(5)
+    states = {device_id: VULNERABLE for device_id in graph}
+    states[2] = COMPROMISED
+    hook = make_quarantine_hook(defense_budget=0.20)
+
+    hook(1, graph, states, random.Random(42))
+
+    assert 2 in graph
+    # Use ranked_devices = sorted(eligible_devices, key=lambda device: graph.degree[device], reverse=True)
+    assert graph.has_edge(0, 1) == False and graph.has_edge(3, 4) == False
