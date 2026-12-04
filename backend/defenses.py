@@ -41,3 +41,46 @@ def make_quarantine_hook(defense_budget):
             used += 1
 
     return quarantine_step
+
+def make_targeted_cleanup_hook(defense_budget):
+    """Create a step hook that patches the highest-degree compromised devices."""
+    used = 0
+
+    def cleanup_step(step, graph, states, rng):
+        nonlocal used
+        remaining = int(graph.number_of_nodes() * defense_budget) - used
+        if remaining <= 0:
+            return
+
+        candidates = [
+            device_id for device_id in graph if states[device_id] == COMPROMISED
+        ]
+
+        ranked_devices = sorted(candidates, key=lambda device: graph.degree[device], reverse=True)
+
+        for device_id in ranked_devices[:remaining]:
+            states[device_id] = PATCHED
+            used += 1
+
+    return cleanup_step
+
+def apply_defense(graph, patient_zero, defense, defense_budget, seed=None):
+    """Return the simulation arguments for one run of the selected defense."""
+    if defense == "none":
+        return {}
+
+    if defense == "random_patching":
+        states = random_prepatch(graph, patient_zero, defense_budget, seed=seed)
+        return {"initial_states": states}
+
+    if defense == "targeted_patching":
+        states = targeted_prepatch(graph, patient_zero, defense_budget)
+        return {"initial_states": states}
+    
+    if defense == "quarantine":
+        return {"step_hook": make_quarantine_hook(defense_budget)}
+
+    if defense == "targeted_cleanup":
+        return {"step_hook": make_targeted_cleanup_hook(defense_budget)}
+
+    raise ValueError(f"Unknown defense strategy: {defense}")

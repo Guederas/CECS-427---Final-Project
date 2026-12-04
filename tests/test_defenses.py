@@ -1,7 +1,8 @@
 import random
+import pytest
 import networkx as nx
 
-from backend.defenses import random_prepatch, targeted_prepatch, make_quarantine_hook
+from backend.defenses import random_prepatch, targeted_prepatch, make_quarantine_hook, make_targeted_cleanup_hook, apply_defense
 from backend.propagation import COMPROMISED, PATCHED, QUARANTINED, VULNERABLE, run_simulation
 
 def test_random_prepatch_respects_budget_and_reserves_patient_zero():
@@ -85,5 +86,98 @@ def test_quarantine_removes_only_edges_touching_the_compromised_device():
     hook(1, graph, states, random.Random(42))
 
     assert 2 in graph
-    # Use ranked_devices = sorted(eligible_devices, key=lambda device: graph.degree[device], reverse=True)
-    assert graph.has_edge(0, 1) == False and graph.has_edge(3, 4) == False
+    assert graph.degree[2] == 0
+    assert graph.has_edge(0, 1)
+    assert graph.has_edge(3, 4)
+
+def test_quarantine_budget_is_shared_across_steps():
+    graph = nx.path_graph(10)
+    states = {device_id: VULNERABLE for device_id in graph}
+    hook = make_quarantine_hook(defense_budget=0.20)
+    rng = random.Random(42)
+
+    states[2] = COMPROMISED
+    hook(1, graph, states, rng)
+    assert states[2] == QUARANTINED
+
+    states[5] = COMPROMISED
+    states[8] = COMPROMISED
+    hook(2, graph, states, rng)
+
+    assert list(states.values()).count(QUARANTINED) == 2
+    assert [states[5], states[8]].count(COMPROMISED) == 1
+
+def test_targeted_cleanup_patches_highest_degree_compromised_device():
+    graph = nx.Graph()
+    graph.add_edges_from([(0, 1), (0, 2), (0, 3), (1, 4)])
+    states = {device_id: VULNERABLE for device_id in graph}
+    states[1] = COMPROMISED
+    states[4] = COMPROMISED
+    hook = make_targeted_cleanup_hook(defense_budget=0.20)
+
+    hook(1, graph, states, random.Random(42))
+
+    assert states[0] == VULNERABLE
+    assert states[1] == PATCHED
+    assert states[4] == COMPROMISED
+
+def test_apply_defense_connects_targeted_patching_to_simulation():
+    graph = nx.Graph()
+    graph.add_edges_from([(0, 1), (0, 2), (0, 3), (1, 4)])
+    patient_zero = 0
+
+    defense_args = apply_defense(
+        graph,
+        patient_zero=patient_zero,
+        defense="targeted_patching",
+        defense_budget=0.20,
+        seed=42,
+    )
+
+    result = run_simulation(
+        graph,
+        patient_zero=patient_zero,
+        infection_prob=0.0,
+        recovery_prob=0.0,
+        max_steps=0,
+        **defense_args,
+    )
+
+    snapshot = result["history"][0]
+    states = {node["id"]: node["state"] for node in snapshot["nodes"]}
+    assert states[str(patient_zero)] == COMPROMISED
+    assert states["1"] == PATCHED
+    assert list(states.values()).count(PATCHED) == 1
+
+@pytest.mark.parametrize(
+    ("defense", "expected_zero_state", "expected_patch_count"),
+    [
+        ("none", COMPROMISED, 0),
+        ("random_patching", COMPROMISED, 1),
+        ("quarantine", QUARANTINED, 0),
+        ("targeted_cleanup", PATCHED, 1),
+    ],
+)
+def test_apply_defense_runs_selected_strategy(
+    defense, expected_zero_state, expected_patch_count
+):
+    graph = nx.path_graph(5)
+    patient_zero = 0
+    defense_args = apply_defense(
+        graph, patient_zero, defense=defense, defense_budget=0.20, seed=42
+    )
+
+    result = run_simulation(
+        graph, patient_zero=patient_zero,
+        infection_prob=0.0,
+        recovery_prob=0.0,
+        max_steps=1,
+        seed=42,
+        **defense_args,
+    )
+
+    final_snapshot = result["history"][-1]
+    states = {node["id"]: node["state"] for node in final_snapshot["nodes"]}
+    assert states[str(patient_zero)] == expected_zero_state
+    assert list(states.values()).count(PATCHED) == expected_patch_count
+    
