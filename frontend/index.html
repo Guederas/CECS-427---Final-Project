@@ -1,14 +1,145 @@
-<!--- Main webpage for the interactive botnet propagation and network resilience simulator. -->
-<!--- Person 6 (delete this line later)-->
+<!-- Main webpage for the interactive botnet propagation and network resilience simulator. -->
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Botnet Propogation Simulator</title>
+    <title>Botnet Propagation Simulator</title>
   </head>
   <body>
-    <div id="app"></div>
+    <header>
+      <h1>Botnet Propagation &amp; Network Resilience Simulator</h1>
+    </header>
+
+    <main class="layout">
+      <!-- Left: all user inputs -->
+      <aside id="controls">
+        <section>
+          <h2>Network</h2>
+
+          <label for="networkType">Network type</label>
+          <select id="networkType">
+            <option value="random">Random (Erdős–Rényi)</option>
+            <option value="small_world">Small-world (Watts–Strogatz)</option>
+            <option value="scale_free">Scale-free (Barabási–Albert)</option>
+          </select>
+
+          <label for="nodeCount">Number of devices</label>
+          <input id="nodeCount" type="number" min="5" max="500" step="1" value="50" />
+
+          <label for="avgDegree">Average connections per device</label>
+          <input id="avgDegree" type="number" min="1" max="20" step="1" value="4" />
+
+          <label for="seed">Random seed</label>
+          <input id="seed" type="number" min="0" step="1" value="42" />
+
+          <button id="generateBtn" class="primary">Generate network</button>
+        </section>
+
+        <section>
+          <h2>Malware</h2>
+
+          <label for="infectionProb">
+            Spread probability <output id="infectionProbValue">0.25</output>
+          </label>
+          <input id="infectionProb" type="range" min="0" max="1" step="0.01" value="0.25" />
+
+          <label for="recoveryProb">
+            Recovery probability <output id="recoveryProbValue">0.05</output>
+          </label>
+          <input id="recoveryProb" type="range" min="0" max="1" step="0.01" value="0.05" />
+
+          <p class="hint">Patient Zero: <strong id="patientZeroLabel">click a node</strong></p>
+        </section>
+
+        <section>
+          <h2>Defense</h2>
+
+          <label for="defense">Strategy</label>
+          <select id="defense">
+            <option value="none">No defense</option>
+            <option value="random_patching">Random patching</option>
+            <option value="targeted_patching">Targeted patching (highest degree)</option>
+            <option value="quarantine">Quarantine</option>
+            <option value="targeted_cleanup">Targeted cleanup</option>
+          </select>
+
+          <label for="defenseBudget">
+            Defense budget <output id="defenseBudgetValue">10%</output>
+          </label>
+          <input id="defenseBudget" type="range" min="0" max="50" step="1" value="10" />
+        </section>
+      </aside>
+
+      <!-- Center: the Cytoscape network -->
+      <section id="graphArea">
+        <!-- Playback bar: kept next to the graph so it's always visible during a demo -->
+        <div id="playback">
+          <div class="button-row">
+            <button id="startBtn" class="primary" disabled>Start</button>
+            <button id="pauseBtn" disabled>Pause</button>
+            <button id="stepBtn" disabled>Step</button>
+            <button id="resetBtn" disabled>Reset</button>
+          </div>
+          <label for="speed" class="speed">
+            Speed <input id="speed" type="range" min="1" max="10" step="1" value="4" />
+            <output id="speedValue">4 steps/s</output>
+          </label>
+        </div>
+
+        <div id="cy"></div>
+        <ul class="legend">
+          <li><span class="dot vulnerable"></span>Vulnerable</li>
+          <li><span class="dot compromised"></span>Compromised</li>
+          <li><span class="dot patched"></span>Patched</li>
+          <li><span class="dot quarantined"></span>Quarantined</li>
+        </ul>
+      </section>
+
+      <!-- Right: live statistics -->
+      <aside id="stats">
+        <section>
+          <h2>Simulation</h2>
+          <dl>
+            <dt>Step</dt>
+            <dd id="statStep">–</dd>
+            <dt>Bots</dt>
+            <dd id="statBots">–</dd>
+            <dt>Compromised</dt>
+            <dd id="statPct">–</dd>
+            <dt>Peak bots</dt>
+            <dd id="statPeak">–</dd>
+            <dt>Avg distance to bot</dt>
+            <dd id="statProximity">–</dd>
+            <dt>Service</dt>
+            <dd><span id="statService" class="badge">–</span></dd>
+          </dl>
+        </section>
+
+        <section>
+          <h2>Network</h2>
+          <dl>
+            <dt>Devices</dt>
+            <dd id="statNodes">–</dd>
+            <dt>Connections</dt>
+            <dd id="statEdges">–</dd>
+            <dt>Avg degree</dt>
+            <dd id="statAvgDegree">–</dd>
+            <dt>Density</dt>
+            <dd id="statDensity">–</dd>
+            <dt>Top hub</dt>
+            <dd id="statHub">–</dd>
+          </dl>
+        </section>
+      </aside>
+
+      <!-- Bottom: charts -->
+      <section id="charts">
+        <div class="chart-box"><canvas id="statesChart"></canvas></div>
+        <div class="chart-box"><canvas id="loadChart"></canvas></div>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
