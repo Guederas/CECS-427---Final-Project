@@ -180,4 +180,60 @@ def test_apply_defense_runs_selected_strategy(
     states = {node["id"]: node["state"] for node in final_snapshot["nodes"]}
     assert states[str(patient_zero)] == expected_zero_state
     assert list(states.values()).count(PATCHED) == expected_patch_count
-    
+
+def test_targeted_cleanup_carries_unused_budget_to_next_step():
+    graph = nx.path_graph(5)
+    states = {device_id: VULNERABLE for device_id in graph}
+    hook = make_targeted_cleanup_hook(defense_budget=0.40)
+    rng = random.Random(42)
+
+    states[0] = COMPROMISED
+    hook(1, graph, states, rng)
+    assert states[0] == PATCHED
+
+    states[2] = COMPROMISED
+    states[4] = COMPROMISED
+    hook(2, graph, states, rng)
+    assert states[2] == PATCHED
+    assert states[4] == COMPROMISED
+
+def test_random_patching_is_repeatable_with_the_same_seed():
+    graph = nx.path_graph(10)
+    settings = {
+        "patient_zero": 0,
+        "defense": "random_patching",
+        "defense_budget": 0.20,
+        "seed": 42,
+    }
+
+    first_run = apply_defense(graph, **settings)
+    second_run = apply_defense(graph, **settings)
+
+    assert first_run == second_run
+
+@pytest.mark.parametrize(
+    "defense",
+    ["random_patching", "targeted_patching", "quarantine", "targeted_cleanup"],
+)
+def test_zero_defense_budget_allows_normal_spread(defense):
+    graph = nx.path_graph(5)
+    defense_args = apply_defense(
+        graph, patient_zero=0, defense=defense, defense_budget=0.0, seed=42
+    )
+
+    result = run_simulation(
+        graph,
+        patient_zero=0,
+        infection_prob=1.0,
+        recovery_prob=0.0,
+        max_steps=1,
+        seed=42,
+        **defense_args,
+    )
+
+    states = {node["id"]: node["state"] for node in result["history"][1]["nodes"]}
+
+    expected = {
+        "0": COMPROMISED, "1": COMPROMISED, "2":VULNERABLE, 
+        "3": VULNERABLE, "4": VULNERABLE}
+    assert states == expected
