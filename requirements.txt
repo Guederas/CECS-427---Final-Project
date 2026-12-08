@@ -1,3 +1,4 @@
 # Python dependencies
 networkx>=3.0
 pytest>=7.0
+matplotlib>=3.5  # only for `pytest --draw-graphs`
