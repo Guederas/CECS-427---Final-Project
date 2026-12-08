@@ -1,6 +1,6 @@
 // Fetches network and simulation data, from the backend API or from local mock data.
 // Set USE_MOCK = false once the backend endpoints are running.
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 // ---------- Service-load settings (mock only; the backend will own these later) ----------
 const LEGIT_LOAD = 20; // normal traffic, % of capacity
