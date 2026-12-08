@@ -3,28 +3,22 @@
 from __future__ import annotations
 
 import math
-import random
 from typing import Any
 
 import networkx as nx
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from .analysis import average_bot_proximity, influential_nodes
+from .analysis import average_bot_proximity
+from .defenses import apply_defense
 from .network_templates import build_network
-from .propagation import (
-    COMPROMISED,
-    PATCHED,
-    QUARANTINED,
-    run_simulation as propagate,
-)
+from .propagation import QUARANTINED, run_simulation as propagate
 from .resilience import calculate_downtime, service_metrics
 
 app = Flask(__name__)
 
 DEFAULT_MAX_STEPS = 50
 MAX_STEPS = 500
-DEFENSES = {"none", "random_patching", "targeted_patching", "quarantine", "targeted_cleanup"}
 NETWORK_REQUEST_FIELDS = ("networkType", "nodeCount", "avgDegree", "seed")
 
 
@@ -95,55 +89,17 @@ def _graph_from_request(body: dict[str, Any]) -> nx.Graph:
     return graph
 
 
-def _budget_count(node_count: int, fraction: float) -> int:
-    if not 0 <= fraction <= 0.5:
-        raise ValueError("defenseBudget must be between 0 and 0.5")
-    if fraction == 0:
-        return 0
-    # Round to the nearest device, with a positive budget protecting at least one.
-    return min(node_count, max(1, math.floor(node_count * fraction + 0.5)))
-
-
-def _defense_plan(
-    graph: nx.Graph,
-    strategy: str,
-    fraction: float,
-    patient_zero: Any,
-    seed: int | None,
-) -> tuple[dict[Any, str], Any]:
-    """Translate the selected defense into propagation's initial-state/hook API.
-
-    Person 4's defense rules use the shared ``initial_states`` and ``step_hook``
-    extension points provided by ``propagation.run_simulation``.
-    """
-    if strategy not in DEFENSES:
-        raise ValueError(f"defense must be one of {sorted(DEFENSES)}")
-    budget = _budget_count(graph.number_of_nodes(), fraction)
-    initial_states: dict[Any, str] = {}
-    rng = random.Random(seed)
-
-    if strategy in {"random_patching", "targeted_patching"} and budget:
-        candidates = [node for node in graph if node != patient_zero]
-        if strategy == "random_patching":
-            chosen = rng.sample(candidates, min(budget, len(candidates)))
-        else:
-            ranked = influential_nodes(graph, "degree")
-            chosen = [node for node in ranked if node in candidates][:budget]
-        initial_states = {node: PATCHED for node in chosen}
-
-    if strategy not in {"quarantine", "targeted_cleanup"} or budget == 0:
-        return initial_states, None
-
-    target_state = QUARANTINED if strategy == "quarantine" else PATCHED
-
-    def step_hook(step: int, work_graph: nx.Graph, states: dict[Any, str], rng: random.Random) -> None:
-        active_bots = [node for node, state in states.items() if state == COMPROMISED]
-        ranked = influential_nodes(work_graph, "degree")
-        chosen = [node for node in ranked if node in active_bots][:budget]
-        for node in chosen:
-            states[node] = target_state
-
-    return initial_states, step_hook
+def _average_bot_proximity(graph: nx.Graph, nodes: list[dict[str, str]]) -> float | None:
+    """Measure proximity on the current graph after quarantine removes links."""
+    metric_graph = graph.copy()
+    quarantined = [
+        _node_id(node["id"])
+        for node in nodes
+        if node["state"] == QUARANTINED
+    ]
+    for node in quarantined:
+        metric_graph.remove_edges_from(list(metric_graph.edges(node)))
+    return average_bot_proximity(metric_graph, nodes)
 
 
 def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
@@ -159,16 +115,23 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
     infection_prob = _number(body, "infectionProb", 0.25)
     recovery_prob = _number(body, "recoveryProb", 0.05)
     defense_budget = _number(body, "defenseBudget", 0.1)
+    if not 0 <= defense_budget <= 0.5:
+        raise ValueError("defenseBudget must be between 0 and 0.5")
     max_steps = _integer(body, "maxSteps", DEFAULT_MAX_STEPS)
     seed = body.get("seed", 42)
-    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
+    if seed is not None and (
+        isinstance(seed, bool) or not isinstance(seed, int) or seed < 0
+    ):
         raise ValueError("seed must be a non-negative integer or null")
     if not 0 <= max_steps <= MAX_STEPS:
         raise ValueError(f"maxSteps must be between 0 and {MAX_STEPS}")
 
-    strategy = body.get("defense", "none")
-    initial_states, step_hook = _defense_plan(
-        graph, strategy, defense_budget, patient_zero, seed
+    defense_args = apply_defense(
+        graph,
+        patient_zero=patient_zero,
+        defense=body.get("defense", "none"),
+        defense_budget=defense_budget,
+        seed=seed,
     )
     result = propagate(
         graph,
@@ -177,8 +140,7 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
         recovery_prob=recovery_prob,
         max_steps=max_steps,
         seed=seed,
-        initial_states=initial_states,
-        step_hook=step_hook,
+        **defense_args,
     )
 
     history = []
@@ -198,7 +160,7 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
                 "metrics": {
                     **counts,
                     **service_metrics(counts["compromised"]),
-                    "avgBotProximity": average_bot_proximity(graph, states),
+                    "avgBotProximity": _average_bot_proximity(graph, states),
                 },
             }
         )
