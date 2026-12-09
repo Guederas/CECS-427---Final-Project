@@ -71,6 +71,33 @@ def test_detection_extremes_and_retry(client, strategy):
     assert imperfect["summary"]["timeToContainment"] == 2
 
 
+@pytest.mark.parametrize(("strategy", "treated"), [
+    ("quarantine", "quarantined"), ("targeted_cleanup", "patched"),
+])
+def test_exhausted_defense_stalls_after_last_intervention(client, strategy, treated):
+    edges = [{"source": str(u), "target": str(v)} for u, v in nx.complete_graph(5).edges]
+    body = path_request(edges=edges, patientZero="0", seed=5, defense=strategy,
+                        defenseBudget=0.20, detectionProb=0.50, infectionProb=1, recoveryProb=0)
+    result = post(client, "simulation", {**body, "maxSteps": 10})
+    assert [s["step"] for s in result["history"]] == [0, 1, 2]
+    metrics = [s["metrics"] for s in result["history"]]
+    assert [m["compromised"] for m in metrics] == [1, 5, 4]
+    assert [m[treated] for m in metrics] == [0, 0, 1]
+    assert result["summary"]["stopReason"] == "stalled"
+    assert result["summary"]["duration"] == 2
+    assert post(client, "simulation", {**body, "maxSteps": 50}) == result
+
+
+def test_spread_continues_after_cleanup_spends_its_budget(client):
+    body = path_request(patientZero="0", seed=0, defense="targeted_cleanup", defenseBudget=0.2,
+                        detectionProb=0.5, infectionProb=1, recoveryProb=0)
+    result = post(client, "simulation", body)
+    metrics = [s["metrics"] for s in result["history"]]
+    assert [m["patched"] for m in metrics] == [0, 0, 1, 1, 1]
+    assert [m["vulnerable"] for m in metrics] == [4, 3, 2, 1, 0]
+    assert result["summary"]["stopReason"] == "stalled"
+
+
 def test_comparison_forwards_detection_to_each_strategy(client):
     settings = {"defenses": ["quarantine", "targeted_cleanup"], "trials": 1,
                 "nodeCount": 5, "infectionProb": 0, "recoveryProb": 0, "defenseBudget": 0.2}

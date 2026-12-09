@@ -1,6 +1,6 @@
 import random
 
-from backend.propagation import COMPROMISED, PATCHED, QUARANTINED
+from backend.propagation import COMPROMISED, HOOK_FINISHED, PATCHED, QUARANTINED
 
 def random_prepatch(graph, patient_zero, defense_budget, seed=None):
     """Return initial states from randomly patched devices, reserving Patient Zero."""
@@ -37,7 +37,7 @@ def make_quarantine_hook(defense_budget, detection_prob=1.0):
         nonlocal used
         remaining = int(graph.number_of_nodes() * defense_budget) - used
         if remaining <= 0:
-            return
+            return HOOK_FINISHED
 
         candidates = _detected_devices(graph, states, detection_prob, rng)
         selected = rng.sample(candidates, min(remaining, len(candidates)))
@@ -46,6 +46,9 @@ def make_quarantine_hook(defense_budget, detection_prob=1.0):
             states[device] = QUARANTINED
             graph.remove_edges_from(list(graph.edges(device)))
             used += 1
+
+        if len(candidates) >= remaining:
+            return HOOK_FINISHED
 
     return quarantine_step
 
@@ -57,7 +60,7 @@ def make_targeted_cleanup_hook(defense_budget, detection_prob=1.0):
         nonlocal used
         remaining = int(graph.number_of_nodes() * defense_budget) - used
         if remaining <= 0:
-            return
+            return HOOK_FINISHED
 
         candidates = _detected_devices(graph, states, detection_prob, rng)
 
@@ -66,6 +69,9 @@ def make_targeted_cleanup_hook(defense_budget, detection_prob=1.0):
         for device_id in ranked_devices[:remaining]:
             states[device_id] = PATCHED
             used += 1
+
+        if len(candidates) >= remaining:
+            return HOOK_FINISHED
 
     return cleanup_step
 

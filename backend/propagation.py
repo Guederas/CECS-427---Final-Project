@@ -34,6 +34,8 @@ COMPROMISED = "compromised"
 PATCHED = "patched"
 QUARANTINED = "quarantined"
 
+HOOK_FINISHED = object()
+
 VALID_STATES = [VULNERABLE, COMPROMISED, PATCHED, QUARANTINED]
 
 
@@ -168,6 +170,8 @@ def run_simulation(
                           step as step_hook(step, graph, states, rng) and may
                           change values in the states dict or remove edges
                           from graph (a copy, so the original is safe).
+                          Return HOOK_FINISHED to permanently retire the hook.
+                          Other return values leave it active for later steps.
 
     Returns a dict with three parts:
         "parameters" - the settings used
@@ -225,7 +229,8 @@ def run_simulation(
                 break
 
         if step_hook is not None:
-            step_hook(step, work_graph, states, rng)
+            if step_hook(step, work_graph, states, rng) is HOOK_FINISHED:
+                step_hook = None
             for node in states:
                 if states[node] not in VALID_STATES:
                     raise ValueError("step_hook set an invalid state on node " + repr(node))
