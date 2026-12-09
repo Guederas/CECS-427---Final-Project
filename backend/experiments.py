@@ -129,7 +129,7 @@ def run_experiment(
             "duration": treated_summary["duration"],
             "serviceDowntime": treated_summary["serviceDowntime"],
             "avgBotProximity": statistics.mean(proximity_values) if proximity_values else None,
-            "largestConnectedComponent": graph.graph["stats"]["largestComponent"],
+            "largestConnectedComponent": treated_summary["largestConnectedComponent"],
         }
         trial_results.append({"trial": index + 1, "seed": trial_seed, **row})
         for name, value in row.items():

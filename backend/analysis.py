@@ -205,7 +205,7 @@ def bot_proximity(
         }
 
     # Multi-source BFS: distance from the set of all bots.
-    distances = nx.multi_source_dijkstra_path_length(graph, bots)
+    distances = nx.multi_source_dijkstra_path_length(graph, bots, weight=None)
     proximity: dict[Any, int | None] = {}
     for node, state in resolved.items():
         if state == COMPROMISED:
@@ -220,12 +220,14 @@ def average_bot_proximity(
     states: Mapping[Any, str] | Sequence[Mapping[str, Any]] | None = None,
 ) -> float | None:
     """
-    Mean hop distance to the nearest bot among reachable clean devices.
+    Mean hop distance to the nearest bot among reachable vulnerable devices.
 
-    Returns None when there are no compromised bots or no reachable clean nodes.
+    The frontend guide defines the average over vulnerable devices. The
+    per-device bot_proximity map also serves broader clean-device analysis.
     """
-    distances = bot_proximity(graph, states)
-    reachable = [d for d in distances.values() if d is not None]
+    resolved = resolve_states(graph, states)
+    distances = bot_proximity(graph, resolved)
+    reachable = [d for node, d in distances.items() if resolved[node] == VULNERABLE and d is not None]
     if not reachable:
         return None
     return sum(reachable) / len(reachable)

@@ -4,6 +4,7 @@ import { getNetwork, runSimulation, runExperiment } from './api.js';
 import { initGraph, drawNetwork, updateStates, resetStates, getPatientZero } from './graph.js';
 import {
   getParams,
+  validNetworkInputs,
   getStepDelay,
   bindControls,
   showPatientZero,
@@ -57,6 +58,7 @@ function refreshButtons() {
 // Ask the API for a simulation only if we don't already have one for these settings.
 async function ensureHistory() {
   if (player.hasHistory()) return true;
+  if (!validNetworkInputs()) return false;
   loading = true;
   refreshButtons();
   try {
@@ -85,6 +87,7 @@ function clearRun() {
 }
 
 async function handleGenerate() {
+  if (!validNetworkInputs()) return;
   player.clear();
   clearCharts();
   clearRunSummary();
@@ -120,7 +123,7 @@ async function handleStep() {
 // Run many trials of every defense with the current settings and draw the bar chart.
 let comparing = false;
 async function handleCompare() {
-  if (comparing) return;
+  if (comparing || !validNetworkInputs()) return;
   const { trials, metric } = getComparisonSettings();
   const button = document.getElementById('compareBtn');
   const status = document.getElementById('compareStatus');

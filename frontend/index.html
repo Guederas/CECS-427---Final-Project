@@ -26,10 +26,12 @@
           </select>
 
           <label for="nodeCount">Number of devices</label>
-          <input id="nodeCount" type="number" min="5" max="500" step="1" value="50" />
+          <input id="nodeCount" required type="number" min="5" max="500" step="1" value="50" />
 
           <label for="avgDegree">Average connections per device</label>
-          <input id="avgDegree" type="number" min="1" max="20" step="1" value="4" />
+          <input id="avgDegree" aria-describedby="degreeFeedback" required type="number" min="1" max="20" step="1" value="4" />
+
+          <p class="hint" id="degreeFeedback" aria-live="polite"></p>
 
           <label for="seed">Random seed</label>
           <input id="seed" type="number" min="0" step="1" value="42" />
@@ -113,7 +115,7 @@
             <dd id="statPct">–</dd>
             <dt>Peak bots</dt>
             <dd id="statPeak">–</dd>
-            <dt>Avg distance to bot</dt>
+            <dt>Avg hops to nearest bot (reachable vulnerable devices)</dt>
             <dd id="statProximity">–</dd>
             <dt>Service</dt>
             <dd><span id="statService" class="badge">–</span></dd>
@@ -138,7 +140,7 @@
         </section>
 
         <section>
-          <h2>Network</h2>
+          <h2>Generated network (before simulation)</h2>
           <dl>
             <dt>Devices</dt>
             <dd id="statNodes">–</dd>

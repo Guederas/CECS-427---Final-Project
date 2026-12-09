@@ -30,7 +30,7 @@ The entry point is `apply_defense(graph, patient_zero, defense, defense_budget, 
 
 An unknown strategy raises `ValueError`. The API caller is responsible for validating request fields and their UI ranges. Use the exact string values in the table above.
 
-Person 5 can call `simulate_request(graph, body)` after reconstructing the displayed graph from the request's nodes and edges. Convert both node IDs and edge endpoints to integers, and include nodes with no edges. The helper converts `body["patientZero"]` to an integer, passes the same seed to defense selection and propagation, and returns the raw simulation result.
+The Flask route reconstructs the displayed graph from both node and edge lists, preserving isolated nodes. It normalizes numeric string IDs and calls `backend.app.simulate_graph(graph, body)`. This helper passes the seed to the defense and propagation engine and returns frontend-ready history and summary, including service metrics, proximity, and final largest-component size.
 
 For frontend integration, snapshot IDs are strings and the raw compromised count is `metrics["bots"]`. The chart reads `metrics["compromised"]`. For analysis of quarantine, use the effective topology at each step. The original graph and its creation-time statistics still describe the initial network. A cleanup patch contributes to the patched state count; the engine's `newRecoveries` field counts ordinary probabilistic recoveries.
 

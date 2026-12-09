@@ -9,6 +9,25 @@ function clamp(value, min, max, fallback) {
   return Math.min(max, Math.max(min, n));
 }
 
+// The three generators accept a target degree up to n - 1. The backend
+// derives the small-world ring degree and scale-free attachment count.
+function updateDegreeLimit() {
+  const n = $('nodeCount').valueAsNumber;
+  const degree = $('avgDegree');
+  const max = Number.isInteger(n) && n >= 5 ? Math.min(20, n - 1) : 20;
+  degree.max = String(max);
+  const message = degree.valueAsNumber > max
+    ? `With ${n} devices, enter an average degree from 1 to ${max}.`
+    : '';
+  degree.setCustomValidity(message);
+  $('degreeFeedback').textContent = message;
+}
+
+export function validNetworkInputs() {
+  updateDegreeLimit();
+  return $('nodeCount').reportValidity() && $('avgDegree').reportValidity();
+}
+
 // Read every input into one object. This is what gets sent to the API.
 export function getParams() {
   return {
@@ -40,6 +59,11 @@ export function getStepDelay() {
 // Connect buttons to the functions in main.js.
 // handlers: { onGenerate, onStart, onPause, onStep, onReset, onSpeedChange }
 export function bindControls(handlers = {}) {
+  for (const id of ['nodeCount', 'avgDegree']) {
+    $(id).addEventListener('input', updateDegreeLimit);
+  }
+  updateDegreeLimit();
+
   const buttons = {
     generateBtn: handlers.onGenerate,
     startBtn: handlers.onStart,

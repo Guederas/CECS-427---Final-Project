@@ -77,6 +77,9 @@ def apply_defense(graph, patient_zero, defense, defense_budget, seed=None):
         states = targeted_prepatch(graph, patient_zero, defense_budget)
         return {"initial_states": states}
     
+    if defense in ("quarantine", "targeted_cleanup") and int(len(graph) * defense_budget) == 0:
+        return {}
+
     if defense == "quarantine":
         return {"step_hook": make_quarantine_hook(defense_budget)}
 

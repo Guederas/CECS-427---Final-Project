@@ -9,7 +9,7 @@ import networkx as nx
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from .analysis import average_bot_proximity
+from .analysis import average_bot_proximity, component_stats
 from .defenses import apply_defense
 from .network_templates import build_network
 from .propagation import QUARANTINED, run_simulation as propagate
@@ -89,17 +89,19 @@ def _graph_from_request(body: dict[str, Any]) -> nx.Graph:
     return graph
 
 
-def _average_bot_proximity(graph: nx.Graph, nodes: list[dict[str, str]]) -> float | None:
-    """Measure proximity on the current graph after quarantine removes links."""
-    metric_graph = graph.copy()
+def _effective_graph(graph: nx.Graph, nodes: list[dict[str, str]]) -> nx.Graph:
+    """Reconstruct the usable links at a snapshot, retaining isolated devices."""
     quarantined = [
         _node_id(node["id"])
         for node in nodes
         if node["state"] == QUARANTINED
     ]
+    if not quarantined:
+        return graph
+    metric_graph = graph.copy()
     for node in quarantined:
         metric_graph.remove_edges_from(list(metric_graph.edges(node)))
-    return average_bot_proximity(metric_graph, nodes)
+    return metric_graph
 
 
 def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +149,7 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
     for snapshot in result["history"]:
         raw = snapshot["metrics"]
         states = snapshot["nodes"]
+        effective_graph = _effective_graph(graph, states)
         counts = {
             "vulnerable": raw["vulnerable"],
             "compromised": raw["bots"],
@@ -160,7 +163,7 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
                 "metrics": {
                     **counts,
                     **service_metrics(counts["compromised"]),
-                    "avgBotProximity": _average_bot_proximity(graph, states),
+                    "avgBotProximity": average_bot_proximity(effective_graph, states),
                 },
             }
         )
@@ -173,6 +176,7 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
     return {
         "history": history,
         "summary": {
+            "largestConnectedComponent": component_stats(effective_graph)["largestComponent"],
             "peakBots": raw_summary["Max number of bots achieved"],
             "timeToPeak": raw_summary["How long to achieve max number of bots"],
             # The propagation module reports 0–100; the frontend mock uses 0–1.

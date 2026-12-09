@@ -191,6 +191,15 @@ def test_patched_and_quarantined_count_as_clean(path5):
 # --- calculate_metrics ------------------------------------------------------
 
 
+def test_average_bot_proximity_uses_only_reachable_vulnerable_devices():
+    graph = nx.path_graph(4)
+    graph.add_node(4)  # Unreachable vulnerable device.
+    states = {0: COMPROMISED, 1: PATCHED, 2: VULNERABLE, 3: VULNERABLE}
+    assert average_bot_proximity(graph, states) == 2.5
+    states.update({2: PATCHED, 3: PATCHED})
+    assert average_bot_proximity(graph, states) is None
+
+
 def test_calculate_metrics_structure_and_values(star):
     states = {0: COMPROMISED, 1: VULNERABLE, 2: VULNERABLE, 3: PATCHED, 4: VULNERABLE}
     metrics = calculate_metrics(star, states)

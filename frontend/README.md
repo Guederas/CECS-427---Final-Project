@@ -81,9 +81,9 @@ The **Compare defenses** panel at the bottom runs every defense strategy many ti
 
 - **Device states over time:** how many devices are in each state at every step.
 - **Service load:** the simulated load on a service as a percentage of capacity. The dashed lines mark where it becomes **degraded** (70%) and goes **down** (100%).
-- **Simulation stats:** current step, number of bots, percent compromised, peak bots so far, average distance from a clean device to the nearest bot, and service status.
+- **Simulation stats:** current step, number of bots, percent compromised, peak bots so far, mean hop distance from each reachable vulnerable device to its nearest bot (a dash when no such distance exists), and service status.
 - **Run result:** filled in when playback reaches the last step: how the run ended (contained, hit max steps, or stalled), time to peak, when it was contained, % of devices ever compromised, and service downtime in steps.
-- **Network stats:** devices, connections, average degree, density, the most connected device (top hub), number of connected components, and the size of the largest component.
+- **Generated network stats** describe the topology before playback or quarantine: devices, connections, average degree, density, the most connected device (top hub), number of connected components, and the size of the largest component.
 
 The same seed and settings always produce the same network and the same outbreak, which makes demos repeatable.
 
