@@ -30,6 +30,7 @@ def _simulate_trial(
     infection_prob: float,
     recovery_prob: float,
     defense_budget: float,
+    detection_prob: float,
     max_steps: int,
     seed: int,
 ) -> dict[str, Any]:
@@ -45,6 +46,7 @@ def _simulate_trial(
             "recoveryProb": recovery_prob,
             "defense": defense,
             "defenseBudget": defense_budget,
+            "detectionProb": detection_prob,
             "maxSteps": max_steps,
             "seed": seed,
         },
@@ -62,6 +64,7 @@ def run_experiment(
     infection_prob: float = 0.25,
     recovery_prob: float = 0.05,
     defense_budget: float = 0.1,
+    detection_prob: float = 1.0,
     max_steps: int = 50,
 ) -> dict[str, Any]:
     """Run one strategy across paired seeded trials and return aggregate metrics.
@@ -98,6 +101,7 @@ def run_experiment(
             "infection_prob": infection_prob,
             "recovery_prob": recovery_prob,
             "defense_budget": defense_budget,
+            "detection_prob": detection_prob,
             "max_steps": max_steps,
             "seed": trial_seed,
         }

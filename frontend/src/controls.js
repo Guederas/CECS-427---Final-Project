@@ -39,6 +39,7 @@ export function getParams() {
     recoveryProb: clamp($('recoveryProb').value, 0, 1, 0.05),
     defense: $('defense').value,
     defenseBudget: clamp($('defenseBudget').value, 0, 50, 10) / 100, // 10% -> 0.1
+    detectionProb: clamp($('detectionProb').value, 0, 1, 1),
     maxSteps: Math.round(clamp($('maxSteps').value, 1, 500, 50)), // backend allows up to 500
   };
 }
@@ -83,6 +84,7 @@ export function bindControls(handlers = {}) {
     update();
   };
   showValue('infectionProb', (v) => Number(v).toFixed(2));
+  showValue('detectionProb', (v) => Number(v).toFixed(2));
   showValue('recoveryProb', (v) => Number(v).toFixed(2));
   showValue('defenseBudget', (v) => `${v}%`);
   showValue('speed', (v) => `${v} steps/s`);
@@ -139,6 +141,7 @@ export function setButtonStates({
     'recoveryProb',
     'defense',
     'defenseBudget',
+    'detectionProb',
     'maxSteps',
   ]) {
     $(id).disabled = running;

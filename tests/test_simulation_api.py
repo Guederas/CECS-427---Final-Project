@@ -51,6 +51,44 @@ def test_experiment_measures_final_components_and_preserves_input(client, monkey
     assert set(graph.edges) == original_edges
 
 
+
+@pytest.mark.parametrize("strategy", ["quarantine", "targeted_cleanup"])
+def test_detection_extremes_and_retry(client, strategy):
+    # With no edges, only the bot's recovery draw falls between detection draws.
+    body = path_request(edges=[], defense=strategy, defenseBudget=0.2, seed=0,
+                        infectionProb=0, recoveryProb=0)
+    baseline = post(client, "simulation", {**body, "defense": "none"})
+    assert post(client, "simulation", {**body, "detectionProb": 0}) == baseline
+
+    default = post(client, "simulation", body)
+    assert post(client, "simulation", {**body, "detectionProb": 1}) == default
+    assert default["summary"]["timeToContainment"] == 1
+
+    # Seed 0 misses at step 1 (0.844), then detects the same bot at step 2 (0.421).
+    imperfect = post(client, "simulation", {**body, "detectionProb": 0.5})
+    assert imperfect == post(client, "simulation", {**body, "detectionProb": 0.5})
+    assert [s["metrics"]["compromised"] for s in imperfect["history"]] == [1, 1, 0]
+    assert imperfect["summary"]["timeToContainment"] == 2
+
+
+def test_comparison_forwards_detection_to_each_strategy(client):
+    settings = {"defenses": ["quarantine", "targeted_cleanup"], "trials": 1,
+                "nodeCount": 5, "infectionProb": 0, "recoveryProb": 0, "defenseBudget": 0.2}
+    for probability, duration, contained in [(0, 0, 0), (1, 1, 100)]:
+        rows = post(client, "experiment", {**settings, "detectionProb": probability})["results"]
+        for row in rows:
+            assert row["duration"]["mean"] == duration
+            assert row["containmentRate"] == contained
+
+
+@pytest.mark.parametrize("route", ["simulation", "experiment"])
+@pytest.mark.parametrize("invalid", [-0.1, 1.1, True, "0.5"])
+def test_invalid_detection_probability(client, route, invalid):
+    response = client.post("/api/" + route, json=path_request(detectionProb=invalid))
+    assert response.status_code == 400
+    assert "detectionProb" in response.get_json()["detail"]
+
+
 def test_experiment_strategy_default(client):
     body = {"trials": 1, "nodeCount": 5}
     assert [r["defense"] for r in post(client, "experiment", body)["results"]] == ["none"]

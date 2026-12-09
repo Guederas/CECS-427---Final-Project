@@ -179,6 +179,7 @@ These names must match the backend exactly:
 | `networkType`   | `random`, `small_world`, `scale_free`                                            |
 | `defense`       | `none`, `random_patching`, `targeted_patching`, `quarantine`, `targeted_cleanup` |
 | `state`         | `vulnerable`, `compromised`, `patched`, `quarantined`                            |
+| `detectionProb` | Fraction from 0 to 1, default 1. Applies to each compromised device per eligible step in live quarantine and targeted cleanup, including comparisons. Mock mode skips defenses and detection. |
 | `defenseBudget` | a fraction: 10% is sent as `0.1`                                                 |
 | `maxSteps`      | an integer from 1 to 500                                                         |
 

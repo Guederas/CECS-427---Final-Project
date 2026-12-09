@@ -39,6 +39,13 @@ def _number(body: dict[str, Any], name: str, default: float) -> float:
     return value
 
 
+def _detection_probability(body: dict[str, Any]) -> float:
+    probability = _number(body, "detectionProb", 1.0)
+    if not 0 <= probability <= 1:
+        raise ValueError("detectionProb must be between 0 and 1")
+    return probability
+
+
 def _integer(body: dict[str, Any], name: str, default: int) -> int:
     value = body.get(name, default)
     if isinstance(value, bool) or not isinstance(value, int):
@@ -133,6 +140,7 @@ def simulate_graph(graph: nx.Graph, body: dict[str, Any]) -> dict[str, Any]:
         patient_zero=patient_zero,
         defense=body.get("defense", "none"),
         defense_budget=defense_budget,
+        detection_prob=_detection_probability(body),
         seed=seed,
     )
     result = propagate(
@@ -232,6 +240,7 @@ def run_experiment_endpoint() -> Any:
         "seed": _integer(body, "seed", 42),
         "infection_prob": _number(body, "infectionProb", 0.25),
         "recovery_prob": _number(body, "recoveryProb", 0.05),
+        "detection_prob": _detection_probability(body),
         "defense_budget": _number(body, "defenseBudget", 0.1),
         "max_steps": _integer(body, "maxSteps", DEFAULT_MAX_STEPS),
     }
