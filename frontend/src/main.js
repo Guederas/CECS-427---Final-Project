@@ -46,19 +46,25 @@ const player = createPlayer({
   onChange: refreshButtons,
 });
 
+function deviceCountChanged() {
+  return network !== null && network.nodes.length !== document.getElementById('nodeCount').valueAsNumber;
+}
+
 function refreshButtons() {
   setButtonStates({
     hasNetwork: network !== null,
     hasPatientZero: getPatientZero() !== null,
     running: player.isRunning() || loading,
     finished: player.isFinished(),
+    countChanged: deviceCountChanged(),
+    hasHistory: player.hasHistory(),
   });
 }
 
 // Ask the API for a simulation only if we don't already have one for these settings.
 async function ensureHistory() {
   if (player.hasHistory()) return true;
-  if (!validNetworkInputs()) return false;
+  if (!validNetworkInputs() || deviceCountChanged()) return false;
   loading = true;
   refreshButtons();
   try {
@@ -162,6 +168,7 @@ initGraph(document.getElementById('cy'), {
 });
 
 bindControls({
+  onNodeCountChange: refreshButtons,
   onGenerate: handleGenerate,
   onStart: handleStart,
   onPause: () => player.pause(),

@@ -64,6 +64,7 @@ export function bindControls(handlers = {}) {
     $(id).addEventListener('input', updateDegreeLimit);
   }
   updateDegreeLimit();
+  $('nodeCount').addEventListener('input', handlers.onNodeCountChange);
 
   const updateDetectionVisibility = () => {
     const strategy = $('defense').value;
@@ -145,12 +146,16 @@ export function setButtonStates({
   hasPatientZero = false,
   running = false,
   finished = false,
+  countChanged = false,
+  hasHistory = false,
 } = {}) {
   const ready = hasNetwork && hasPatientZero;
+  const canPlay = ready && !running && !finished && (!countChanged || hasHistory);
+  $('generateHint').hidden = !countChanged;
   $('generateBtn').disabled = running;
-  $('startBtn').disabled = !ready || running || finished;
+  $('startBtn').disabled = !canPlay;
   $('pauseBtn').disabled = !running;
-  $('stepBtn').disabled = !ready || running || finished;
+  $('stepBtn').disabled = !canPlay;
   $('resetBtn').disabled = !ready || running;
 
   // Settings that change the simulation are locked while it plays.
