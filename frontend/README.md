@@ -166,7 +166,7 @@ proxy: { '/api': 'http://localhost:8000' }
 
 | Endpoint               | Request body                                                                                                                                       | Response                                                                                               |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `POST /api/network`    | The `getParams()` object: `networkType`, `nodeCount`, `avgDegree`, `seed`, `infectionProb`, `recoveryProb`, `defense`, `defenseBudget`, `maxSteps` | `{ nodes: [{id, degree}], edges: [{source, target}], stats: {nodes, edges, avgDegree, density, ...} }` |
+| `POST /api/network`    | The `getParams()` object: `networkType`, `nodeCount`, `avgDegree`, `seed`, `infectionProb`, `recoveryProb`, `defense`, `defenseBudget`, `detectionProb`, `maxSteps` | `{ nodes: [{id, degree}], edges: [{source, target}], stats: {nodes, edges, avgDegree, density, ...} }` |
 | `POST /api/simulation` | The same object, plus `patientZero`, `nodes` and `edges`                                                                                           | `{ history: [{ step, nodes: [{id, state}], metrics }], summary }`                                      |
 | `POST /api/experiment` | The same object, plus `defenses` (a list of defense names) and `trials`                                                                            | `{ trials, results: [{ defense, peakBots: {mean, median, std}, ... }] }`                               |
 
