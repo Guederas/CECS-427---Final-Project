@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Botnet Propagation Simulator</title>
+    <link rel="icon" href="data:," />
   </head>
   <body>
     <header>
@@ -48,6 +49,9 @@
             Recovery probability <output id="recoveryProbValue">0.05</output>
           </label>
           <input id="recoveryProb" type="range" min="0" max="1" step="0.01" value="0.05" />
+
+          <label for="maxSteps">Max steps</label>
+          <input id="maxSteps" type="number" min="1" max="500" step="1" value="50" />
 
           <p class="hint">Patient Zero: <strong id="patientZeroLabel">click a node</strong></p>
         </section>
@@ -116,6 +120,23 @@
           </dl>
         </section>
 
+        <!-- Filled in when a run reaches its last step -->
+        <section>
+          <h2>Run result</h2>
+          <dl>
+            <dt>Outcome</dt>
+            <dd id="statOutcome">–</dd>
+            <dt>Time to peak</dt>
+            <dd id="statTimeToPeak">–</dd>
+            <dt>Contained at</dt>
+            <dd id="statContainment">–</dd>
+            <dt>Ever compromised</dt>
+            <dd id="statEverPct">–</dd>
+            <dt>Service downtime</dt>
+            <dd id="statDowntime">–</dd>
+          </dl>
+        </section>
+
         <section>
           <h2>Network</h2>
           <dl>
@@ -129,6 +150,10 @@
             <dd id="statDensity">–</dd>
             <dt>Top hub</dt>
             <dd id="statHub">–</dd>
+            <dt>Components</dt>
+            <dd id="statComponents">–</dd>
+            <dt>Largest component</dt>
+            <dd id="statLargest">–</dd>
           </dl>
         </section>
       </aside>
@@ -137,6 +162,30 @@
       <section id="charts">
         <div class="chart-box"><canvas id="statesChart"></canvas></div>
         <div class="chart-box"><canvas id="loadChart"></canvas></div>
+      </section>
+
+      <!-- Bottom: defense comparison over many trials (needs the backend) -->
+      <section id="comparison">
+        <div class="comparison-bar">
+          <h2>Compare defenses</h2>
+          <label for="trials">
+            Trials per defense
+            <input id="trials" type="number" min="1" max="200" step="1" value="30" />
+          </label>
+          <label for="compareMetric">
+            Measure
+            <select id="compareMetric">
+              <option value="peakBots">Peak bots</option>
+              <option value="everCompromisedPct">% ever compromised</option>
+              <option value="serviceDowntime">Service downtime (steps)</option>
+              <option value="timeToPeak">Time to peak (steps)</option>
+              <option value="defenseSuccessRate">Success rate vs. no defense (%)</option>
+            </select>
+          </label>
+          <button id="compareBtn" class="primary">Run comparison</button>
+          <span id="compareStatus" class="hint"></span>
+        </div>
+        <div class="chart-box comparison-box"><canvas id="comparisonChart"></canvas></div>
       </section>
     </main>
 

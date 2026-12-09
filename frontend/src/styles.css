@@ -31,7 +31,8 @@ header h1 {
   grid-template-columns: 280px 1fr 240px;
   grid-template-areas:
     'controls graph  stats'
-    'controls charts charts';
+    'controls charts charts'
+    'controls comparison comparison';
   align-items: start;
   gap: 16px;
   padding: 16px;
@@ -47,6 +48,9 @@ header h1 {
 }
 #charts {
   grid-area: charts;
+}
+#comparison {
+  grid-area: comparison;
 }
 
 /* ---------- Side panels (controls + stats) ---------- */
@@ -270,6 +274,53 @@ button.primary:hover:not(:disabled) {
   padding: 8px;
 }
 
+/* ---------- Defense comparison ---------- */
+#comparison {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+}
+.comparison-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.comparison-bar h2 {
+  margin: 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+}
+.comparison-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.comparison-bar input,
+.comparison-bar select {
+  padding: 5px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}
+.comparison-bar input {
+  width: 70px;
+}
+.comparison-box {
+  border: none;
+  padding: 0;
+  height: 300px;
+}
+#compareStatus {
+  margin: 0;
+}
+
 /* ---------- Smaller screens ---------- */
 
 /* Laptops / projectors: stats move under the graph so the graph keeps its width */
@@ -279,7 +330,8 @@ button.primary:hover:not(:disabled) {
     grid-template-areas:
       'controls graph'
       'controls stats'
-      'controls charts';
+      'controls charts'
+      'controls comparison';
   }
   #stats {
     flex-direction: row;
@@ -296,7 +348,7 @@ button.primary:hover:not(:disabled) {
 @media (max-width: 800px) {
   .layout {
     grid-template-columns: 1fr;
-    grid-template-areas: 'graph' 'controls' 'stats' 'charts';
+    grid-template-areas: 'graph' 'controls' 'stats' 'charts' 'comparison';
   }
   #stats {
     flex-direction: column;
