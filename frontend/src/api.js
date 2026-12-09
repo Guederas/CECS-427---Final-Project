@@ -177,7 +177,17 @@ async function postJson(url, body) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`${url} failed with status ${res.status}`);
+  if (!res.ok) {
+    // The backend explains bad input as {"detail": "..."}; show that when it's there.
+    let detail = `status ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data && data.detail) detail = data.detail;
+    } catch {
+      // not JSON: keep the status code
+    }
+    throw new Error(`${url}: ${detail}`);
+  }
   return res.json();
 }
 
@@ -190,4 +200,17 @@ export async function getNetwork(params) {
 export async function runSimulation(network, params) {
   if (USE_MOCK) return mockSimulation(network, params);
   return postJson('/api/simulation', { ...params, nodes: network.nodes, edges: network.edges });
+}
+
+// Run many trials for each defense and get averaged results (backend only).
+//   defenses: list of defense names, e.g. ['none', 'random_patching', ...]
+//   trials:   simulations per defense
+export async function runExperiment(params, defenses, trials) {
+  if (USE_MOCK) {
+    // The mock ignores defenses, so every bar would be identical. Say so instead.
+    throw new Error(
+      'Defense comparison needs the backend. Set USE_MOCK = false in api.js and start the backend.',
+    );
+  }
+  return postJson('/api/experiment', { ...params, defenses, trials });
 }

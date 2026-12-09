@@ -20,6 +20,15 @@ export function getParams() {
     recoveryProb: clamp($('recoveryProb').value, 0, 1, 0.05),
     defense: $('defense').value,
     defenseBudget: clamp($('defenseBudget').value, 0, 50, 10) / 100, // 10% -> 0.1
+    maxSteps: Math.round(clamp($('maxSteps').value, 1, 500, 50)), // backend allows up to 500
+  };
+}
+
+// Settings for the defense comparison panel.
+export function getComparisonSettings() {
+  return {
+    trials: Math.round(clamp($('trials').value, 1, 200, 30)),
+    metric: $('compareMetric').value,
   };
 }
 
@@ -59,6 +68,13 @@ export function bindControls(handlers = {}) {
   }
 
   // Pressing Enter in a number box acts like clicking "Generate network".
+  if (handlers.onCompare) $('compareBtn').addEventListener('click', handlers.onCompare);
+  if (handlers.onMetricChange) {
+    $('compareMetric').addEventListener('change', () =>
+      handlers.onMetricChange($('compareMetric').value),
+    );
+  }
+
   for (const id of ['nodeCount', 'avgDegree', 'seed']) {
     $(id).addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && handlers.onGenerate) handlers.onGenerate();
@@ -99,6 +115,7 @@ export function setButtonStates({
     'recoveryProb',
     'defense',
     'defenseBudget',
+    'maxSteps',
   ]) {
     $(id).disabled = running;
   }
