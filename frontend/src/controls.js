@@ -65,6 +65,28 @@ export function bindControls(handlers = {}) {
   }
   updateDegreeLimit();
 
+  const updateDetectionVisibility = () => {
+    const strategy = $('defense').value;
+    $('detectionControls').hidden = !['quarantine', 'targeted_cleanup'].includes(strategy);
+  };
+  $('defense').addEventListener('change', updateDetectionVisibility);
+  updateDetectionVisibility();
+
+  const updateBudgetHint = () => {
+    const devices = $('nodeCount');
+    if (!devices.validity.valid) {
+      $('budgetHint').textContent = 'The budget limits how many devices the defense can act on over the entire run.';
+      return;
+    }
+    const percent = $('defenseBudget').valueAsNumber;
+    const count = Math.trunc(devices.valueAsNumber * (percent / 100));
+    const unit = count === 1 ? 'intervention' : 'interventions';
+    $('budgetHint').textContent = `${percent}% of ${devices.valueAsNumber} devices allows up to ${count} ${unit} for the entire run.`;
+  };
+  $('defenseBudget').addEventListener('input', updateBudgetHint);
+  $('nodeCount').addEventListener('input', updateBudgetHint);
+  updateBudgetHint();
+
   const buttons = {
     generateBtn: handlers.onGenerate,
     startBtn: handlers.onStart,

@@ -73,14 +73,18 @@
           <label for="defenseBudget">
             Defense budget <output id="defenseBudgetValue">10%</output>
           </label>
-          <input id="defenseBudget" type="range" min="0" max="50" step="1" value="10" />
+          <input id="defenseBudget" type="range" min="0" max="50" step="1" value="10"
+                 aria-describedby="budgetHint" />
+          <p class="hint" id="budgetHint"></p>
 
-          <label for="detectionProb">
-            Detection probability <output id="detectionProbValue">1.00</output>
-          </label>
-          <input id="detectionProb" type="range" min="0" max="1" step="0.01" value="1"
-                 aria-describedby="detectionHint" />
-          <p class="hint" id="detectionHint">Chance to detect each compromised device per step for quarantine or targeted cleanup, while budget remains.</p>
+          <div id="detectionControls" hidden>
+            <label for="detectionProb">
+              Detection probability <output id="detectionProbValue">1.00</output>
+            </label>
+            <input id="detectionProb" type="range" min="0" max="1" step="0.01" value="1"
+                   aria-describedby="detectionHint" />
+            <p class="hint" id="detectionHint">Chance to detect each compromised device per step for quarantine or targeted cleanup, while budget remains.</p>
+          </div>
         </section>
       </aside>
 
