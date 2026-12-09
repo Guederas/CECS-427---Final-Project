@@ -113,6 +113,16 @@ output {
   color: #6b7280;
 }
 
+/* Let the hint margin set the gap below each Defense slider. */
+#defenseBudget,
+#detectionProb {
+  display: block;
+}
+
+#detectionControls {
+  padding-top: 13px;
+}
+
 /* ---------- Buttons ---------- */
 button {
   padding: 7px 12px;
