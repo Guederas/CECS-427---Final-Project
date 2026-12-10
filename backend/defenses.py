@@ -1,6 +1,6 @@
 import random
 
-from backend.propagation import COMPROMISED, PATCHED, QUARANTINED
+from backend.propagation import COMPROMISED, HOOK_FINISHED, PATCHED, QUARANTINED
 
 def random_prepatch(graph, patient_zero, defense_budget, seed=None):
     """Return initial states from randomly patched devices, reserving Patient Zero."""
@@ -22,7 +22,14 @@ def targeted_prepatch(graph, patient_zero, defense_budget):
     selected_devices = ranked_devices[:patch_count]
     return {device: PATCHED for device in selected_devices}
 
-def make_quarantine_hook(defense_budget):
+def _detected_devices(graph, states, detection_prob, rng):
+    candidates = [device for device in graph if states[device] == COMPROMISED]
+    if detection_prob == 1:
+        return candidates  # Preserve the original strategy's random sequence.
+    return [device for device in candidates if rng.random() < detection_prob]
+
+
+def make_quarantine_hook(defense_budget, detection_prob=1.0):
     """Create a step hook that isolates compromised devices within one run's budget."""
     used = 0
 
@@ -30,9 +37,9 @@ def make_quarantine_hook(defense_budget):
         nonlocal used
         remaining = int(graph.number_of_nodes() * defense_budget) - used
         if remaining <= 0:
-            return
+            return HOOK_FINISHED
 
-        candidates = [device_id for device_id in graph if states[device_id] == COMPROMISED]
+        candidates = _detected_devices(graph, states, detection_prob, rng)
         selected = rng.sample(candidates, min(remaining, len(candidates)))
 
         for device in selected:
@@ -40,9 +47,12 @@ def make_quarantine_hook(defense_budget):
             graph.remove_edges_from(list(graph.edges(device)))
             used += 1
 
+        if len(candidates) >= remaining:
+            return HOOK_FINISHED
+
     return quarantine_step
 
-def make_targeted_cleanup_hook(defense_budget):
+def make_targeted_cleanup_hook(defense_budget, detection_prob=1.0):
     """Create a step hook that patches the highest-degree compromised devices."""
     used = 0
 
@@ -50,11 +60,9 @@ def make_targeted_cleanup_hook(defense_budget):
         nonlocal used
         remaining = int(graph.number_of_nodes() * defense_budget) - used
         if remaining <= 0:
-            return
+            return HOOK_FINISHED
 
-        candidates = [
-            device_id for device_id in graph if states[device_id] == COMPROMISED
-        ]
+        candidates = _detected_devices(graph, states, detection_prob, rng)
 
         ranked_devices = sorted(candidates, key=lambda device: graph.degree[device], reverse=True)
 
@@ -62,9 +70,12 @@ def make_targeted_cleanup_hook(defense_budget):
             states[device_id] = PATCHED
             used += 1
 
+        if len(candidates) >= remaining:
+            return HOOK_FINISHED
+
     return cleanup_step
 
-def apply_defense(graph, patient_zero, defense, defense_budget, seed=None):
+def apply_defense(graph, patient_zero, defense, defense_budget, seed=None, detection_prob=1.0):
     """Return the simulation arguments for one run of the selected defense."""
     if defense == "none":
         return {}
@@ -77,10 +88,14 @@ def apply_defense(graph, patient_zero, defense, defense_budget, seed=None):
         states = targeted_prepatch(graph, patient_zero, defense_budget)
         return {"initial_states": states}
     
+    if defense in ("quarantine", "targeted_cleanup"):
+        if detection_prob == 0 or int(len(graph) * defense_budget) == 0:
+            return {}
+
     if defense == "quarantine":
-        return {"step_hook": make_quarantine_hook(defense_budget)}
+        return {"step_hook": make_quarantine_hook(defense_budget, detection_prob)}
 
     if defense == "targeted_cleanup":
-        return {"step_hook": make_targeted_cleanup_hook(defense_budget)}
+        return {"step_hook": make_targeted_cleanup_hook(defense_budget, detection_prob)}
 
     raise ValueError(f"Unknown defense strategy: {defense}")

@@ -9,6 +9,25 @@ function clamp(value, min, max, fallback) {
   return Math.min(max, Math.max(min, n));
 }
 
+// The three generators accept a target degree up to n - 1. The backend
+// derives the small-world ring degree and scale-free attachment count.
+function updateDegreeLimit() {
+  const n = $('nodeCount').valueAsNumber;
+  const degree = $('avgDegree');
+  const max = Number.isInteger(n) && n >= 5 ? Math.min(20, n - 1) : 20;
+  degree.max = String(max);
+  const message = degree.valueAsNumber > max
+    ? `With ${n} devices, enter an average degree from 1 to ${max}.`
+    : '';
+  degree.setCustomValidity(message);
+  $('degreeFeedback').textContent = message;
+}
+
+export function validNetworkInputs() {
+  updateDegreeLimit();
+  return $('nodeCount').reportValidity() && $('avgDegree').reportValidity();
+}
+
 // Read every input into one object. This is what gets sent to the API.
 export function getParams() {
   return {
@@ -20,6 +39,7 @@ export function getParams() {
     recoveryProb: clamp($('recoveryProb').value, 0, 1, 0.05),
     defense: $('defense').value,
     defenseBudget: clamp($('defenseBudget').value, 0, 50, 10) / 100, // 10% -> 0.1
+    detectionProb: clamp($('detectionProb').value, 0, 1, 1),
     maxSteps: Math.round(clamp($('maxSteps').value, 1, 500, 50)), // backend allows up to 500
   };
 }
@@ -40,6 +60,34 @@ export function getStepDelay() {
 // Connect buttons to the functions in main.js.
 // handlers: { onGenerate, onStart, onPause, onStep, onReset, onSpeedChange }
 export function bindControls(handlers = {}) {
+  for (const id of ['nodeCount', 'avgDegree']) {
+    $(id).addEventListener('input', updateDegreeLimit);
+  }
+  updateDegreeLimit();
+  $('nodeCount').addEventListener('input', handlers.onNodeCountChange);
+
+  const updateDetectionVisibility = () => {
+    const strategy = $('defense').value;
+    $('detectionControls').hidden = !['quarantine', 'targeted_cleanup'].includes(strategy);
+  };
+  $('defense').addEventListener('change', updateDetectionVisibility);
+  updateDetectionVisibility();
+
+  const updateBudgetHint = () => {
+    const devices = $('nodeCount');
+    if (!devices.validity.valid) {
+      $('budgetHint').textContent = 'The budget limits how many devices the defense can act on over the entire run.';
+      return;
+    }
+    const percent = $('defenseBudget').valueAsNumber;
+    const count = Math.trunc(devices.valueAsNumber * (percent / 100));
+    const unit = count === 1 ? 'intervention' : 'interventions';
+    $('budgetHint').textContent = `${percent}% of ${devices.valueAsNumber} devices allows up to ${count} ${unit} for the entire run.`;
+  };
+  $('defenseBudget').addEventListener('input', updateBudgetHint);
+  $('nodeCount').addEventListener('input', updateBudgetHint);
+  updateBudgetHint();
+
   const buttons = {
     generateBtn: handlers.onGenerate,
     startBtn: handlers.onStart,
@@ -59,6 +107,7 @@ export function bindControls(handlers = {}) {
     update();
   };
   showValue('infectionProb', (v) => Number(v).toFixed(2));
+  showValue('detectionProb', (v) => Number(v).toFixed(2));
   showValue('recoveryProb', (v) => Number(v).toFixed(2));
   showValue('defenseBudget', (v) => `${v}%`);
   showValue('speed', (v) => `${v} steps/s`);
@@ -97,12 +146,16 @@ export function setButtonStates({
   hasPatientZero = false,
   running = false,
   finished = false,
+  countChanged = false,
+  hasHistory = false,
 } = {}) {
   const ready = hasNetwork && hasPatientZero;
+  const canPlay = ready && !running && !finished && (!countChanged || hasHistory);
+  $('generateHint').hidden = !countChanged;
   $('generateBtn').disabled = running;
-  $('startBtn').disabled = !ready || running || finished;
+  $('startBtn').disabled = !canPlay;
   $('pauseBtn').disabled = !running;
-  $('stepBtn').disabled = !ready || running || finished;
+  $('stepBtn').disabled = !canPlay;
   $('resetBtn').disabled = !ready || running;
 
   // Settings that change the simulation are locked while it plays.
@@ -115,6 +168,7 @@ export function setButtonStates({
     'recoveryProb',
     'defense',
     'defenseBudget',
+    'detectionProb',
     'maxSteps',
   ]) {
     $(id).disabled = running;

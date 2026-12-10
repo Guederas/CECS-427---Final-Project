@@ -197,6 +197,19 @@ def test_targeted_cleanup_carries_unused_budget_to_next_step():
     assert states[2] == PATCHED
     assert states[4] == COMPROMISED
 
+
+@pytest.mark.parametrize("factory, outcome", [
+    (make_quarantine_hook, QUARANTINED), (make_targeted_cleanup_hook, PATCHED),
+])
+def test_imperfect_detection_samples_each_candidate_before_prioritizing(factory, outcome):
+    graph = nx.star_graph(4)
+    states = {n: COMPROMISED for n in graph}
+    # Seed 0 detects devices 2 and 3 only on this step, missing the hub.
+    hook = factory(0.4, detection_prob=0.5)
+    hook(1, graph, states, random.Random(0))
+    assert {n for n in states if states[n] == outcome} == {2, 3}
+
+
 def test_random_patching_is_repeatable_with_the_same_seed():
     graph = nx.path_graph(10)
     settings = {

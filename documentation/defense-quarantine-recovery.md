@@ -18,11 +18,11 @@ The UI sends a fraction from 0 to 0.5. A displayed budget of 20% arrives as `0.2
 
 Reactive defenses spend at most their remaining budget or the number of eligible devices, whichever is smaller. Each hook remembers its spending between steps. Construct a fresh hook for each run. The simulation calls it before calculating spread and ordinary recovery. Quarantine changes only the simulation's working copy of the graph.
 
-**Implication for experiments.** The model treats every currently compromised device as immediately eligible for intervention. With one Patient Zero and a budget of at least one device, quarantine and targeted cleanup can both contain the initial compromise at step 1, before it spreads. Their structural outcomes differ. Quarantine cuts the initial device's links, while cleanup preserves them. This timing assumption matters when interpreting an apparent tie in peak bots or service load.
+**Implication for experiments.** At the default detection probability of 1, every compromised device is immediately eligible. A lower probability gives each compromised device a fresh independent chance of detection at the start of each step while budget remains. Misses consume no budget. At zero detection the reactive strategies use the baseline stopping rules. With default detection, one Patient Zero, and a budget of at least one device, quarantine and targeted cleanup can both contain the initial compromise at step 1, before it spreads. Their structural outcomes differ. Quarantine cuts the initial device's links, while cleanup preserves them. This timing assumption matters when interpreting an apparent tie in peak bots or service load.
 
 ## Python and API handoff
 
-The entry point is `apply_defense(graph, patient_zero, defense, defense_budget, seed=None)`. Use an integer Patient Zero ID matching the graph. It returns one of three dictionaries that can be unpacked into `run_simulation()`:
+The entry point is `apply_defense(graph, patient_zero, defense, defense_budget, seed=None, detection_prob=1.0)`. Use an integer Patient Zero ID matching the graph. It returns one of three dictionaries that can be unpacked into `run_simulation()`:
 
 - `{}` for the baseline.
 - `{"initial_states": {device_id: PATCHED, ...}}` for pre-patching. The engine records these states in its first snapshot.
@@ -30,7 +30,7 @@ The entry point is `apply_defense(graph, patient_zero, defense, defense_budget, 
 
 An unknown strategy raises `ValueError`. The API caller is responsible for validating request fields and their UI ranges. Use the exact string values in the table above.
 
-Person 5 can call `simulate_request(graph, body)` after reconstructing the displayed graph from the request's nodes and edges. Convert both node IDs and edge endpoints to integers, and include nodes with no edges. The helper converts `body["patientZero"]` to an integer, passes the same seed to defense selection and propagation, and returns the raw simulation result.
+The Flask route reconstructs the displayed graph from both node and edge lists, preserving isolated nodes. It normalizes numeric string IDs and calls `backend.app.simulate_graph(graph, body)`. This helper passes the seed to the defense and propagation engine and returns frontend-ready history and summary, including service metrics, proximity, and final largest-component size.
 
 For frontend integration, snapshot IDs are strings and the raw compromised count is `metrics["bots"]`. The chart reads `metrics["compromised"]`. For analysis of quarantine, use the effective topology at each step. The original graph and its creation-time statistics still describe the initial network. A cleanup patch contributes to the patched state count; the engine's `newRecoveries` field counts ordinary probabilistic recoveries.
 

@@ -4,6 +4,7 @@ import { getNetwork, runSimulation, runExperiment } from './api.js';
 import { initGraph, drawNetwork, updateStates, resetStates, getPatientZero } from './graph.js';
 import {
   getParams,
+  validNetworkInputs,
   getStepDelay,
   bindControls,
   showPatientZero,
@@ -45,18 +46,25 @@ const player = createPlayer({
   onChange: refreshButtons,
 });
 
+function deviceCountChanged() {
+  return network !== null && network.nodes.length !== document.getElementById('nodeCount').valueAsNumber;
+}
+
 function refreshButtons() {
   setButtonStates({
     hasNetwork: network !== null,
     hasPatientZero: getPatientZero() !== null,
     running: player.isRunning() || loading,
     finished: player.isFinished(),
+    countChanged: deviceCountChanged(),
+    hasHistory: player.hasHistory(),
   });
 }
 
 // Ask the API for a simulation only if we don't already have one for these settings.
 async function ensureHistory() {
   if (player.hasHistory()) return true;
+  if (!validNetworkInputs() || deviceCountChanged()) return false;
   loading = true;
   refreshButtons();
   try {
@@ -85,6 +93,7 @@ function clearRun() {
 }
 
 async function handleGenerate() {
+  if (!validNetworkInputs()) return;
   player.clear();
   clearCharts();
   clearRunSummary();
@@ -120,7 +129,7 @@ async function handleStep() {
 // Run many trials of every defense with the current settings and draw the bar chart.
 let comparing = false;
 async function handleCompare() {
-  if (comparing) return;
+  if (comparing || !validNetworkInputs()) return;
   const { trials, metric } = getComparisonSettings();
   const button = document.getElementById('compareBtn');
   const status = document.getElementById('compareStatus');
@@ -159,6 +168,7 @@ initGraph(document.getElementById('cy'), {
 });
 
 bindControls({
+  onNodeCountChange: refreshButtons,
   onGenerate: handleGenerate,
   onStart: handleStart,
   onPause: () => player.pause(),

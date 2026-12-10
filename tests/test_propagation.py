@@ -169,6 +169,16 @@ def test_step_hook_can_quarantine_and_remove_edges():
     assert g.number_of_edges() == 5  # input graph untouched
 
 
+def test_custom_hook_without_exhaustion_signal_can_act_after_idle_steps():
+    def delayed_patch(step, graph, states, rng):
+        if step == 3:
+            states[0] = PATCHED
+
+    result = run_simulation(nx.path_graph(2), 0, 0, 0, step_hook=delayed_patch)
+    assert result["summary"]["duration"] == 3
+    assert result["summary"]["stopReason"] == "contained"
+
+
 def test_step_hook_invalid_state_rejected():
     g = nx.path_graph(3)
 
