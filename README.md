@@ -128,5 +128,5 @@ For the end-to-end check, follow the [five-device demo](#five-device-demo). The 
 
 - The network models draw on Easley and Kleinberg’s *Networks, Crowds, and Markets* and the NetworkX implementations of Erdős–Rényi, Watts–Strogatz, and Barabási–Albert graphs. [Model citations and backend library references](documentation/technical-reference.md#sources-and-attribution)
 - The frontend uses Cytoscape.js, Chart.js, and Vite. The optional browser mock uses Tommy Ettinger’s public-domain mulberry32 generator. [Frontend credits and licenses](frontend/README.md#credits)
-- OpenAI Codex assisted with guided defense implementation, code review, and documentation. [Implementation attribution](documentation/technical-reference.md#sources-and-attribution)
-- The professor’s assignment specifies the application, source attribution, report, and presentation requirements. [Original CECS 427 project instructions (PDF)](documentation/Group_Project_Instructions_%20CECS_427_Sec02.pdf)
+- OpenAI Codex assisted with code review. [Implementation attribution](documentation/technical-reference.md#sources-and-attribution)
+- The assignment specifies the application, source attribution, report, and presentation requirements. [Original CECS 427 project instructions (PDF)](documentation/Group_Project_Instructions_%20CECS_427_Sec02.pdf)
