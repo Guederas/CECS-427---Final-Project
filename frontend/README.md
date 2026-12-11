@@ -8,35 +8,7 @@ It gets its data from the project's Flask backend. A mock mode lets it run witho
 
 ---
 
-## Requirements
-
-- **Node.js 20.19+ or 22.12+** (required by Vite 8). Check with `node -v`.
-- **npm** (comes with Node.js)
-- **Python 3** for the backend (see the project's `requirements.txt`)
-- A modern browser (Chrome, Firefox, Safari, Edge)
-
-## Setup and running
-
-Start the backend first, then the frontend, each in its own terminal.
-
-**1. Backend** (from the project root):
-
-```bash
-pip install -r requirements.txt
-python -m backend.app
-```
-
-This installs Flask and NetworkX and starts the backend on **http://localhost:8000**. To check that it's up, open http://localhost:8000/api/health, which should show `{"status": "ok"}`. On macOS you may need `pip3` and `python3` instead of `pip` and `python`.
-
-**2. Frontend** (from the project root):
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Then open **http://localhost:5173**. A network is drawn as soon as the page loads.
+For supported versions, locked dependency installation, and the two-terminal startup, follow [Run the app](../README.md#run-the-app). To exercise the live backend, use the [five-device demo](../README.md#five-device-demo).
 
 | Command           | What it does                                      |
 | ----------------- | ------------------------------------------------- |
@@ -68,7 +40,7 @@ The **Compare defenses** panel at the bottom runs every defense strategy many ti
 2. Click **Run comparison**. With 20–30 trials this takes a few seconds.
 3. Use **Measure** to switch between peak bots, % ever compromised, service downtime, time to peak, and the share of trials in which the defense beat no defense. Switching redraws the chart without running the trials again.
 
-"No defense" is drawn gray as the baseline; the defenses are blue. Hover over a bar to see the median and standard deviation across trials. The comparison needs the backend and doesn't run in mock mode.
+"No defense" is drawn gray as the baseline; the defenses are blue. For aggregated metrics, hover over a bar to see the median and standard deviation across trials. The comparison needs the backend and doesn't run in mock mode.
 
 ### Reading the display
 
@@ -109,11 +81,11 @@ frontend/
 ### How data flows
 
 1. **Generate network:** `main.js` reads the inputs with `getParams()` (`controls.js`), calls `getNetwork()` (`api.js`), and draws the result with `drawNetwork()` (`graph.js`).
-2. **Start:** `main.js` calls `runSimulation()` (`api.js`). The backend runs the **whole** simulation and returns every step at once as a `history` array, plus a `summary`.
+2. **Start or Step:** `main.js` calls `runSimulation()` (`api.js`). The backend runs the **whole** simulation and returns every step at once as a `history` array, plus a `summary`.
 3. **Playback:** the player in `simulation.js` steps through `history` on a timer. For each step it calls `updateStates()` (`graph.js`) to recolor the nodes and `showHistoryUpTo()` (`charts.js`) to update the charts and stats. At the last step, `showRunSummary()` fills in the Run result panel.
 4. **Compare defenses:** `main.js` calls `runExperiment()` (`api.js`) with all five defenses and draws the result with `showComparison()` (`charts.js`).
 
-Pause, Step and Speed only change the playback. They never call the backend again.
+The first Start or Step loads the history. Once loaded, Pause, Step and Speed work locally. If the edited device count differs from the generated graph, generate the network again before starting a new run. Existing playback remains available, and comparisons use the edited settings.
 
 ### Module reference
 
@@ -162,28 +134,7 @@ The frontend calls `/api/...`, and Vite forwards those requests to port 8000 (se
 proxy: { '/api': 'http://localhost:8000' }
 ```
 
-### Endpoints the frontend uses
-
-| Endpoint               | Request body                                                                                                                                       | Response                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `POST /api/network`    | The `getParams()` object: `networkType`, `nodeCount`, `avgDegree`, `seed`, `infectionProb`, `recoveryProb`, `defense`, `defenseBudget`, `detectionProb`, `maxSteps` | `{ nodes: [{id, degree}], edges: [{source, target}], stats: {nodes, edges, avgDegree, density, ...} }` |
-| `POST /api/simulation` | The same object, plus `patientZero`, `nodes` and `edges`                                                                                           | `{ history: [{ step, nodes: [{id, state}], metrics }], summary }`                                      |
-| `POST /api/experiment` | The same object, plus `defenses` (a list of defense names) and `trials`                                                                            | `{ trials, results: [{ defense, peakBots: {mean, median, std}, ... }] }`                               |
-
-Each step's `metrics` holds `vulnerable`, `compromised`, `patched`, `quarantined` (counts), `serviceLoad` (% of capacity), `serviceStatus` (`healthy`, `degraded` or `down`) and `avgBotProximity` (number or `null`).
-
-These names must match the backend exactly:
-
-| Field           | Values                                                                           |
-| --------------- | -------------------------------------------------------------------------------- |
-| `networkType`   | `random`, `small_world`, `scale_free`                                            |
-| `defense`       | `none`, `random_patching`, `targeted_patching`, `quarantine`, `targeted_cleanup` |
-| `state`         | `vulnerable`, `compromised`, `patched`, `quarantined`                            |
-| `detectionProb` | Fraction from 0 to 1, default 1. Applies to each compromised device per eligible step in live quarantine and targeted cleanup, including comparisons. Mock mode skips defenses and detection. |
-| `defenseBudget` | a fraction: 10% is sent as `0.1`                                                 |
-| `maxSteps`      | an integer from 1 to 500                                                         |
-
-If a request fails, the frontend shows an error popup with the backend's message and logs the details in the browser console.
+The [technical reference](../documentation/technical-reference.md#flask-api) lists routes, fields, defaults, and response shapes. On a failed request, the UI shows the backend message and logs details in the browser console.
 
 ### Running without the backend (mock mode)
 
@@ -216,7 +167,7 @@ The frontend has no automated test suite. These are the manual checks used durin
 | Last step reached                     | The Run result panel fills in                                              |
 | Reset                                 | Graph turns gray, charts and Run result clear, Patient Zero stays selected |
 | Spread probability 0                  | Never more than 1 bot                                                      |
-| Spread probability 1, recovery 0      | Every device reachable from Patient Zero is compromised                    |
+| Spread probability 1, recovery 0      | With no defense and enough steps, all reachable devices become compromised                    |
 | Patient Zero with no connections      | Nothing spreads (correct behavior)                                         |
 | Same seed twice                       | Identical network and outbreak                                             |
 | Run comparison with 20 trials         | "Running…" message, then five bars; changing Measure redraws them          |
@@ -227,7 +178,7 @@ The frontend has no automated test suite. These are the manual checks used durin
 
 | Problem                                                                       | Likely cause and fix                                                                                                                                                |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blank page                                                                    | Check the browser console for errors. Make sure `npm install` ran in `frontend/`.                                                                                   |
+| Blank page                                                                    | Check the browser console for errors. Make sure `npm ci` ran in `frontend/`.                                                                                   |
 | Graph area is empty                                                           | The `#cy` container has no height, or `styles.css` isn't imported at the top of `main.js`                                                                           |
 | `npm run dev` fails                                                           | Check `node -v` (20.19+ or 22.12+ needed) and that `package.json` has `"type": "module"`                                                                            |
 | "Simulation failed", "Network generation failed" or "Comparison failed" popup | The backend isn't running (start it with `python -m backend.app`), is on a different port than `vite.config.js`, or rejected an input (the popup shows its message) |
