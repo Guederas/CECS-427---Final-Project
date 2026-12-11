@@ -111,7 +111,7 @@ The [tests](tests/) exercise seeded graph generation, propagation, defenses, gra
 npm run build
 ```
 
-Use the five-device demo above as the end-to-end check. For implementation details, see the [backend API guide](documentation/Backend_Documentation.md), [frontend guide](frontend/README.md), [topology guide](documentation/network-gen-top.md), and [defense guide](documentation/defense-quarantine-recovery.md).
+For the end-to-end check, follow the [five-device demo](#five-device-demo). The [technical reference](documentation/technical-reference.md) explains API fields, topology parameters, step order, and experiment metrics. The [frontend guide](frontend/README.md) covers playback, mock mode, and troubleshooting.
 
 ## Team contributions
 
@@ -126,7 +126,7 @@ Use the five-device demo above as the end-to-end check. For implementation detai
 
 ## References and credits
 
-- David Easley and Jon Kleinberg, *Networks, Crowds, and Markets*, provides the course background for the graph models. The topology guide relates the Erdős–Rényi, Watts–Strogatz, and Barabási–Albert models to the NetworkX generators used here. [Model references and implementation notes](documentation/network-gen-top.md)
-- The backend uses Flask and NetworkX, Python’s seeded random sampling, pytest for testing, and Matplotlib for optional test-graph rendering. [Dependencies](requirements.txt) · [Graph, sampling, and testing references](documentation/defense-quarantine-recovery.md#code-and-references)
-- The frontend uses Cytoscape.js, Chart.js, and Vite. The optional browser mock uses Tommy Ettinger’s public-domain mulberry32 generator. [Frontend credits and library links](frontend/README.md#credits)
-- OpenAI Codex assisted with guided defense implementation, code review, and documentation. [Defense implementation credits](documentation/defense-quarantine-recovery.md#code-and-references) · [Team workflow](documentation/Team_Workflow.md) · [Course project instructions](documentation/Group_Project_Instructions_%20CECS_427_Sec02.pdf)
+- The network models draw on Easley and Kleinberg’s *Networks, Crowds, and Markets* and the NetworkX implementations of Erdős–Rényi, Watts–Strogatz, and Barabási–Albert graphs. [Model citations and backend library references](documentation/technical-reference.md#sources-and-attribution)
+- The frontend uses Cytoscape.js, Chart.js, and Vite. The optional browser mock uses Tommy Ettinger’s public-domain mulberry32 generator. [Frontend credits and licenses](frontend/README.md#credits)
+- OpenAI Codex assisted with guided defense implementation, code review, and documentation. [Implementation attribution](documentation/technical-reference.md#sources-and-attribution)
+- The professor’s assignment specifies the application, source attribution, report, and presentation requirements. [Original CECS 427 project instructions (PDF)](documentation/Group_Project_Instructions_%20CECS_427_Sec02.pdf)
